@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>CA Balance Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #14171f;
+    --surface: #1e222c;
+    --surface-raised: #262b37;
+    --border: #323848;
+    --text: #eae7e1;
+    --text-dim: #9ba0ad;
+    --text-faint: #666c7a;
+
+    --steady: #7fae8a;
+    --steady-dim: #3a4a3f;
+    --mixed: #d3a35a;
+    --mixed-dim: #4a4030;
+    --tough: #c67d70;
+    --tough-dim: #4a3530;
+    --empty: #2a2f3a;
+
+    --focus: #8fb9d8;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+    min-height:100vh;
+    min-height:100dvh;
+  }
+
+  h1,h2,h3, .display{
+    font-family:'Fraunces', Georgia, serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+
+  button{ font-family:inherit; }
+
+  .app{
+    max-width:460px;
+    margin:0 auto;
+    min-height:100vh;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    padding-bottom:84px;
+  }
+
+  header.top{
+    padding:28px 20px 8px;
+  }
+  header.top .eyebrow{
+    color:var(--text-faint);
+    font-size:13px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    margin:0 0 4px;
+  }
+  header.top h1{
+    font-size:26px;
+    margin:0;
+    color:var(--text);
+  }
+  header.top .date{
+    color:var(--text-dim);
+    font-size:14px;
+    margin-top:6px;
+  }
+
+  main{
+    flex:1;
+    padding:8px 20px 20px;
+  }
+
+  .screen{ display:none; animation:fade .25s ease; }
+  .screen.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:18px;
+    margin-bottom:16px;
+  }
+  .card h3{
+    font-size:15px;
+    margin:0 0 12px;
+    color:var(--text);
+    font-weight:600;
+  }
+  .card .sub{
+    color:var(--text-faint);
+    font-size:12.5px;
+    margin:-8px 0 12px;
+  }
+
+  /* number stepper */
+  .stepper{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .stepper button{
+    width:40px;
+    height:40px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:var(--surface-raised);
+    color:var(--text);
+    font-size:18px;
+    cursor:pointer;
+    line-height:1;
+  }
+  .stepper button:active{ background:var(--border); }
+  .stepper input{
+    flex:1;
+    text-align:center;
+    font-size:20px;
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    background:transparent;
+    border:none;
+    color:var(--text);
+    -moz-appearance:textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button{
+    -webkit-appearance:none; margin:0;
+  }
+  .stepper .unit{
+    color:var(--text-faint);
+    font-size:13px;
+    min-width:34px;
+  }
+
+  /* toggle pills */
+  .pillrow{
+    display:flex;
+    gap:10px;
+  }
+  .pill{
+    flex:1;
+    padding:11px 0;
+    text-align:center;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:var(--surface-raised);
+    color:var(--text-dim);
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .pill.selected{
+    background:var(--steady-dim);
+    border-color:var(--steady);
+    color:var(--steady);
+  }
+  .pill.selected.no-variant{
+    background:var(--surface-raised);
+    border-color:var(--text-faint);
+    color:var(--text);
+  }
+
+  .minutes-wrap{
+    margin-top:12px;
+    display:none;
+  }
+  .minutes-wrap.show{ display:block; }
+
+  /* stress scale */
+  .stressrow{
+    display:flex;
+    gap:8px;
+  }
+  .stress-dot{
+    flex:1;
+    aspect-ratio:1;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:var(--surface-raised);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--text-dim);
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .stress-dot.selected{
+    background:var(--mixed-dim);
+    border-color:var(--mixed);
+    color:var(--mixed);
+  }
+  .stresslabels{
+    display:flex;
+    justify-content:space-between;
+    margin-top:6px;
+    font-size:11px;
+    color:var(--text-faint);
+  }
+
+  /* mood grid */
+  .moodrow{
+    display:flex;
+    gap:10px;
+  }
+  .mood-opt{
+    flex:1;
+    padding:14px 4px 10px;
+    border-radius:14px;
+    border:1px solid var(--border);
+    background:var(--surface-raised);
+    text-align:center;
+    cursor:pointer;
+  }
+  .mood-opt .emoji{ font-size:24px; display:block; margin-bottom:4px; }
+  .mood-opt .lbl{ font-size:11px; color:var(--text-faint); }
+  .mood-opt.selected{ border-color:var(--focus); background:#2a3644; }
+  .mood-opt.selected .lbl{ color:var(--text); }
+
+  textarea{
+    width:100%;
+    background:var(--surface-raised);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:12px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:14px;
+    resize:none;
+    min-height:44px;
+  }
+  textarea::placeholder{ color:var(--text-faint); }
+
+  .savebar{
+    position:sticky;
+    bottom:0;
+  }
+  .save-btn{
+    width:100%;
+    padding:15px;
+    border-radius:14px;
+    border:none;
+    background:var(--focus);
+    color:#12212e;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    margin-top:4px;
+  }
+  .save-btn:active{ opacity:0.85; }
+
+  .edit-note{
+    color:var(--text-faint);
+    font-size:12.5px;
+    text-align:center;
+    margin-top:10px;
+  }
+
+  /* dashboard */
+  .week-strip{
+    display:flex;
+    gap:8px;
+    margin-bottom:16px;
+  }
+  .tile{
+    flex:1;
+    aspect-ratio:0.7;
+    border-radius:14px;
+    background:var(--empty);
+    border:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    cursor:pointer;
+    position:relative;
+  }
+  .tile .dow{ font-size:11px; color:var(--text-faint); font-weight:600; }
+  .tile .dot{ width:10px; height:10px; border-radius:50%; background:var(--text-faint); }
+  .tile.steady{ background:var(--steady-dim); border-color:var(--steady); }
+  .tile.steady .dot{ background:var(--steady); }
+  .tile.steady .dow{ color:var(--steady); }
+  .tile.mixed{ background:var(--mixed-dim); border-color:var(--mixed); }
+  .tile.mixed .dot{ background:var(--mixed); }
+  .tile.mixed .dow{ color:var(--mixed); }
+  .tile.tough{ background:var(--tough-dim); border-color:var(--tough); }
+  .tile.tough .dot{ background:var(--tough); }
+  .tile.tough .dow{ color:var(--tough); }
+  .tile.today{ box-shadow:0 0 0 2px var(--focus) inset; }
+  .tile.selected{ transform:scale(0.94); }
+
+  .legend{
+    display:flex;
+    gap:16px;
+    justify-content:center;
+    color:var(--text-faint);
+    font-size:11.5px;
+    margin-bottom:18px;
+  }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .legend .sw{ width:8px; height:8px; border-radius:50%; }
+
+  .detail-card{
+    display:none;
+  }
+  .detail-card.show{ display:block; }
+  .detail-card .drow{
+    display:flex;
+    justify-content:space-between;
+    padding:7px 0;
+    border-bottom:1px solid var(--border);
+    font-size:13.5px;
+  }
+  .detail-card .drow:last-child{ border-bottom:none; }
+  .detail-card .drow .k{ color:var(--text-dim); }
+  .detail-card .note-txt{
+    margin-top:8px;
+    padding-top:8px;
+    border-top:1px solid var(--border);
+    font-size:13px;
+    color:var(--text-dim);
+    font-style:italic;
+  }
+  .empty-msg{
+    color:var(--text-faint);
+    font-size:13.5px;
+    text-align:center;
+    padding:8px 0 2px;
+  }
+
+  /* tab bar */
+  nav.tabbar{
+    position:fixed;
+    bottom:0; left:0; right:0;
+    max-width:460px;
+    margin:0 auto;
+    background:var(--surface);
+    border-top:1px solid var(--border);
+    display:flex;
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+    gap:8px;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:10px 0;
+    border-radius:12px;
+    color:var(--text-faint);
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    border:none;
+    background:transparent;
+  }
+  .tab.active{
+    background:var(--surface-raised);
+    color:var(--text);
+  }
+
+  /* toast */
+  #toast{
+    position:fixed;
+    top:18px;
+    left:50%;
+    transform:translateX(-50%) translateY(-20px);
+    background:var(--steady-dim);
+    border:1px solid var(--steady);
+    color:var(--steady);
+    padding:9px 18px;
+    border-radius:12px;
+    font-size:13.5px;
+    font-weight:600;
+    opacity:0;
+    transition:opacity .25s, transform .25s;
+    pointer-events:none;
+    z-index:50;
+  }
+  #toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+
+  /* burnout banner */
+  .burnout-banner{
+    display:none;
+    background:var(--mixed-dim);
+    border:1px solid var(--mixed);
+    border-radius:14px;
+    padding:14px 16px;
+    margin-bottom:16px;
+    align-items:flex-start;
+    gap:10px;
+  }
+  .burnout-banner.show{ display:flex; }
+  .burnout-banner .icon{ font-size:18px; line-height:1.3; }
+  .burnout-banner .txt strong{
+    display:block;
+    color:var(--mixed);
+    font-size:14.5px;
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    margin-bottom:2px;
+  }
+  .burnout-banner .txt span{
+    color:var(--text-dim);
+    font-size:12.5px;
+    line-height:1.4;
+  }
+
+  /* settings screen */
+  .settings-title{ cursor:default; user-select:none; }
+  .about-line{
+    color:var(--text-dim);
+    font-size:13.5px;
+    line-height:1.6;
+  }
+  .hidden-tool{
+    display:none;
+    margin-top:16px;
+  }
+  .hidden-tool.show{ display:block; }
+  .hidden-tool .tag{
+    display:inline-block;
+    font-size:10.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--focus);
+    border:1px solid var(--focus);
+    border-radius:6px;
+    padding:2px 7px;
+    margin-bottom:10px;
+  }
+  .field-row{
+    display:flex;
+    gap:10px;
+    margin-bottom:12px;
+  }
+  .field-row > div{ flex:1; }
+  .field-row label{
+    display:block;
+    font-size:11.5px;
+    color:var(--text-faint);
+    margin-bottom:5px;
+  }
+  .field-row input{
+    width:100%;
+    background:var(--surface-raised);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:9px 10px;
+    color:var(--text);
+    font-size:14px;
+    font-family:inherit;
+  }
+  .sim-btn{
+    width:100%;
+    padding:12px;
+    border-radius:12px;
+    border:1px solid var(--focus);
+    background:transparent;
+    color:var(--focus);
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    margin-top:2px;
+  }
+  .sim-log{
+    margin-top:12px;
+    font-size:12px;
+    color:var(--text-faint);
+    max-height:110px;
+    overflow-y:auto;
+  }
+  .sim-log div{ padding:3px 0; border-bottom:1px solid var(--border); }
+  .danger-btn{
+    width:100%;
+    padding:11px;
+    border-radius:12px;
+    border:1px solid var(--tough);
+    background:transparent;
+    color:var(--tough);
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    margin-top:14px;
+  }
+
+  /* trends screen */
+  .trends-chart-wrap{ width:100%; }
+  .trends-chart-wrap svg{ width:100%; height:auto; display:block; }
+  .trend-axis-label{
+    font-size:9px;
+    fill:var(--text-faint);
+    font-family:'Inter', sans-serif;
+  }
+  .trends-legend{
+    display:flex;
+    gap:16px;
+    justify-content:center;
+    color:var(--text-faint);
+    font-size:11.5px;
+    margin-top:10px;
+  }
+  .trends-legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .trends-legend .sw{ width:8px; height:8px; border-radius:50%; }
+  .trends-empty{
+    color:var(--text-faint);
+    font-size:13.5px;
+    text-align:center;
+    padding:30px 10px;
+  }
+
+  /* settings: data + thresholds */
+  label.file-btn{
+    display:block;
+    text-align:center;
+    margin-top:10px;
+  }
+  .reset-confirm{
+    display:none;
+    margin-top:10px;
+  }
+  .reset-confirm.show{ display:block; }
+  .reset-confirm p{
+    color:var(--tough);
+    font-size:12.5px;
+    line-height:1.4;
+    margin:0 0 10px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .screen{ animation:none; }
+    #toast{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="toast">Saved ✓</div>
+
+<div class="app">
+  <header class="top">
+    <p class="eyebrow">CA Balance Tracker</p>
+    <h1 id="headerTitle">Today's check-in</h1>
+    <p class="date" id="headerDate"></p>
+  </header>
+
+  <main>
+    <!-- TODAY SCREEN -->
+    <section class="screen active" id="screen-today">
+
+      <div class="card">
+        <h3>Sleep</h3>
+        <div class="stepper">
+          <button type="button" data-step="sleep" data-dir="-1">−</button>
+          <input type="number" id="sleepInput" step="0.5" min="0" max="14" value="7">
+          <span class="unit">hrs</span>
+          <button type="button" data-step="sleep" data-dir="1">+</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Screen time</h3>
+        <p class="sub">Phone, social media, entertainment — not study time</p>
+        <div class="stepper">
+          <button type="button" data-step="screen" data-dir="-1">−</button>
+          <input type="number" id="screenInput" step="0.5" min="0" max="16" value="2">
+          <span class="unit">hrs</span>
+          <button type="button" data-step="screen" data-dir="1">+</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Movement</h3>
+        <p class="sub">Any exercise or walk today</p>
+        <div class="pillrow">
+          <button type="button" class="pill" id="moveYes" data-move="yes">Yes</button>
+          <button type="button" class="pill no-variant" id="moveNo" data-move="no">No</button>
+        </div>
+        <div class="minutes-wrap" id="minutesWrap">
+          <div class="stepper" style="margin-top:12px">
+            <button type="button" data-step="minutes" data-dir="-1">−</button>
+            <input type="number" id="minutesInput" step="5" min="0" max="300" value="20">
+            <span class="unit">min</span>
+            <button type="button" data-step="minutes" data-dir="1">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Stress level</h3>
+        <div class="stressrow" id="stressRow">
+          <div class="stress-dot" data-stress="1">1</div>
+          <div class="stress-dot" data-stress="2">2</div>
+          <div class="stress-dot" data-stress="3">3</div>
+          <div class="stress-dot" data-stress="4">4</div>
+          <div class="stress-dot" data-stress="5">5</div>
+        </div>
+        <div class="stresslabels"><span>Calm</span><span>Overwhelmed</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Mood</h3>
+        <div class="moodrow" id="moodRow">
+          <div class="mood-opt" data-mood="good"><span class="emoji">😊</span><span class="lbl">Good</span></div>
+          <div class="mood-opt" data-mood="okay"><span class="emoji">😐</span><span class="lbl">Okay</span></div>
+          <div class="mood-opt" data-mood="low"><span class="emoji">☹️</span><span class="lbl">Low</span></div>
+          <div class="mood-opt" data-mood="struggling"><span class="emoji">😖</span><span class="lbl">Struggling</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Note <span style="color:var(--text-faint); font-weight:400;">(optional, private)</span></h3>
+        <textarea id="noteInput" placeholder="One line about today..." maxlength="140"></textarea>
+      </div>
+
+      <div class="savebar">
+        <button class="save-btn" id="saveBtn">Save check-in</button>
+        <p class="edit-note" id="editNote" style="display:none;">You've already logged today — saving will update it.</p>
+      </div>
+    </section>
+
+    <!-- DASHBOARD SCREEN -->
+    <section class="screen" id="screen-dashboard">
+      <div class="burnout-banner" id="burnoutBanner">
+        <span class="icon">🌙</span>
+        <div class="txt">
+          <strong>Burnout risk — take a break today.</strong>
+          <span>Your last few days have been rough on sleep or stress. No pressure — just a nudge to rest.</span>
+        </div>
+      </div>
+      <div class="week-strip" id="weekStrip"></div>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--steady)"></span>Steady</span>
+        <span><span class="sw" style="background:var(--mixed)"></span>Mixed</span>
+        <span><span class="sw" style="background:var(--tough)"></span>Tough</span>
+        <span><span class="sw" style="background:var(--text-faint)"></span>No entry</span>
+      </div>
+
+      <div class="card detail-card" id="detailCard">
+        <h3 id="detailTitle">Select a day</h3>
+        <div id="detailBody"></div>
+      </div>
+    </section>
+
+    <!-- TRENDS SCREEN -->
+    <section class="screen" id="screen-trends">
+      <div class="card">
+        <h3>Balance score over time</h3>
+        <p class="sub">Sleep + stress + mood, day by day — a dip stands out at a glance.</p>
+        <div class="trends-chart-wrap" id="trendsChartWrap"></div>
+        <p class="trends-empty" id="trendsEmpty">Log a few days to see your trend line here.</p>
+        <div class="trends-legend">
+          <span><span class="sw" style="background:var(--steady)"></span>Steady</span>
+          <span><span class="sw" style="background:var(--mixed)"></span>Mixed</span>
+          <span><span class="sw" style="background:var(--tough)"></span>Tough</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS SCREEN -->
+    <section class="screen" id="screen-settings">
+      <div class="card">
+        <h3>Your data</h3>
+        <p class="sub">Everything lives in this browser only. Back it up or move it to a new device.</p>
+        <button class="sim-btn" id="exportBtn">Export data (.json)</button>
+        <label class="sim-btn file-btn" for="importFile">Import data (.json)</label>
+        <input type="file" id="importFile" accept="application/json" style="display:none;">
+
+        <button class="danger-btn" id="resetBtn">Reset all data</button>
+        <div class="reset-confirm" id="resetConfirmWrap">
+          <p>This permanently deletes every logged day on this device. This can't be undone.</p>
+          <button class="danger-btn" id="resetConfirmBtn">Yes, delete everything</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Your sleep thresholds</h3>
+        <p class="sub">Everyone's "enough sleep" is different — set your own instead of a fixed number.</p>
+        <div class="field-row">
+          <div>
+            <label>Ideal sleep, min (hrs)</label>
+            <input type="number" id="threshIdealMin" step="0.5" min="0" max="14" value="7">
+          </div>
+          <div>
+            <label>Ideal sleep, max (hrs)</label>
+            <input type="number" id="threshIdealMax" step="0.5" min="0" max="14" value="9">
+          </div>
+        </div>
+        <div class="field-row">
+          <div>
+            <label>Short sleep is under (hrs)</label>
+            <input type="number" id="threshShort" step="0.5" min="0" max="14" value="6">
+          </div>
+        </div>
+        <button class="sim-btn" id="saveThresholdsBtn">Save thresholds</button>
+      </div>
+
+      <div class="card">
+        <h3 class="settings-title" id="settingsTitle">About this tracker</h3>
+        <p class="about-line">CA Balance Tracker is a private, offline check-in tool. Everything you log stays on this device in your browser's local storage — nothing is sent anywhere.</p>
+
+        <div class="hidden-tool" id="hiddenTool">
+          <span class="tag">Test tool</span>
+          <p class="about-line" style="margin-bottom:14px;">Simulate a check-in for a past date, so you can test streak-based features without waiting for real days to pass.</p>
+
+          <div class="field-row">
+            <div>
+              <label>Days ago</label>
+              <input type="number" id="simDaysAgo" min="0" max="30" value="1">
+            </div>
+            <div>
+              <label>Sleep (hrs)</label>
+              <input type="number" id="simSleep" step="0.5" min="0" max="14" value="5">
+            </div>
+          </div>
+          <div class="field-row">
+            <div>
+              <label>Stress (1-5)</label>
+              <input type="number" id="simStress" min="1" max="5" value="4">
+            </div>
+            <div>
+              <label>Mood</label>
+              <input type="text" id="simMood" value="okay" placeholder="good/okay/low/struggling">
+            </div>
+          </div>
+
+          <button class="sim-btn" id="simSaveBtn">Simulate this day</button>
+          <button class="danger-btn" id="simClearBtn">Clear all test data</button>
+          <div class="sim-log" id="simLog"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-screen="today">Today</button>
+    <button class="tab" data-screen="dashboard">Dashboard</button>
+    <button class="tab" data-screen="trends">Trends</button>
+    <button class="tab" data-screen="settings">Settings</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "ca-balance-entries-v1";
+
+  // ---------- date helpers (local time, not UTC) ----------
+  function dateKey(d){
+    var y = d.getFullYear();
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var day = String(d.getDate()).padStart(2,"0");
+    return y+"-"+m+"-"+day;
+  }
+  function todayKey(){ return dateKey(new Date()); }
+
+  var DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+  function prettyDate(d){
+    return DOW[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate();
+  }
+
+  // ---------- storage ----------
+  function loadAll(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    }catch(e){ return {}; }
+  }
+  function saveAll(data){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  // ---------- personal thresholds (Phase 3) ----------
+  var THRESH_KEY = "ca-balance-thresholds-v1";
+  var DEFAULT_THRESHOLDS = { idealSleepMin: 7, idealSleepMax: 9, shortSleep: 6 };
+  function loadThresholds(){
+    try{
+      var raw = localStorage.getItem(THRESH_KEY);
+      var t = raw ? JSON.parse(raw) : {};
+      return {
+        idealSleepMin: (typeof t.idealSleepMin === "number" && !isNaN(t.idealSleepMin)) ? t.idealSleepMin : DEFAULT_THRESHOLDS.idealSleepMin,
+        idealSleepMax: (typeof t.idealSleepMax === "number" && !isNaN(t.idealSleepMax)) ? t.idealSleepMax : DEFAULT_THRESHOLDS.idealSleepMax,
+        shortSleep: (typeof t.shortSleep === "number" && !isNaN(t.shortSleep)) ? t.shortSleep : DEFAULT_THRESHOLDS.shortSleep
+      };
+    }catch(e){
+      return { idealSleepMin: DEFAULT_THRESHOLDS.idealSleepMin, idealSleepMax: DEFAULT_THRESHOLDS.idealSleepMax, shortSleep: DEFAULT_THRESHOLDS.shortSleep };
+    }
+  }
+  function saveThresholds(t){
+    localStorage.setItem(THRESH_KEY, JSON.stringify(t));
+  }
+
+  // ---------- scoring ----------
+  // Sleep: within your ideal range (2pts), within 1hr of it (1pt), else (0pts)
+  // Falls back to 7-9h ideal by default, same as Phase 1, until you set your own.
+  function sleepScore(h, th){
+    th = th || loadThresholds();
+    if(h>=th.idealSleepMin && h<=th.idealSleepMax) return 2;
+    if((h>=th.idealSleepMin-1 && h<th.idealSleepMin) || (h>th.idealSleepMax && h<=th.idealSleepMax+1)) return 1;
+    return 0;
+  }
+  // Stress 1-5 self-rated, inverse
+  function stressScore(s){
+    if(s<=2) return 2;
+    if(s===3) return 1;
+    return 0;
+  }
+  // Mood
+  function moodScore(m){
+    switch(m){
+      case "good": return 2;
+      case "okay": return 1;
+      case "low": return 0.5;
+      case "struggling": return 0;
+      default: return 1;
+    }
+  }
+  function balanceScore(entry, th){
+    th = th || loadThresholds();
+    return sleepScore(entry.sleep, th) + stressScore(entry.stress) + moodScore(entry.mood);
+  }
+  function scoreColorClass(total){
+    if(total>=4) return "steady";
+    if(total>=2) return "mixed";
+    return "tough";
+  }
+  var MOOD_EMOJI = {good:"😊", okay:"😐", low:"☹️", struggling:"😖"};
+  var MOOD_LABEL = {good:"Good", okay:"Okay", low:"Low", struggling:"Struggling"};
+
+  // ---------- toast ----------
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg){
+    toastEl.textContent = msg || "Saved ✓";
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      toastEl.classList.remove("show");
+    }, 1600);
+  }
+
+  // ---------- tab navigation ----------
+  var tabs = document.querySelectorAll(".tab");
+  var screens = {
+    today: document.getElementById("screen-today"),
+    dashboard: document.getElementById("screen-dashboard"),
+    trends: document.getElementById("screen-trends"),
+    settings: document.getElementById("screen-settings")
+  };
+  var headerTitle = document.getElementById("headerTitle");
+  var headerDate = document.getElementById("headerDate");
+
+  function setActiveScreen(name){
+    tabs.forEach(function(t){
+      t.classList.toggle("active", t.dataset.screen === name);
+    });
+    Object.keys(screens).forEach(function(k){
+      screens[k].classList.toggle("active", k === name);
+    });
+    if(name === "today"){
+      headerTitle.textContent = "Today's check-in";
+      headerDate.textContent = prettyDate(new Date());
+    } else if(name === "dashboard"){
+      headerTitle.textContent = "Your week";
+      headerDate.textContent = "Last 7 days";
+      renderWeekStrip();
+    } else if(name === "trends"){
+      headerTitle.textContent = "Trends";
+      headerDate.textContent = "Balance score over time";
+      renderTrendsChart();
+    } else {
+      headerTitle.textContent = "Settings";
+      headerDate.textContent = "";
+    }
+  }
+  tabs.forEach(function(t){
+    t.addEventListener("click", function(){ setActiveScreen(t.dataset.screen); });
+  });
+
+  // ---------- Today form state ----------
+  var sleepInput = document.getElementById("sleepInput");
+  var screenInput = document.getElementById("screenInput");
+  var minutesInput = document.getElementById("minutesInput");
+  var minutesWrap = document.getElementById("minutesWrap");
+  var moveYes = document.getElementById("moveYes");
+  var moveNo = document.getElementById("moveNo");
+  var noteInput = document.getElementById("noteInput");
+  var editNote = document.getElementById("editNote");
+
+  var state = { moved: null, stress: null, mood: null };
+
+  // stepper buttons
+  document.querySelectorAll("[data-step]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var target = btn.dataset.step;
+      var dir = parseInt(btn.dataset.dir, 10);
+      var input = target === "sleep" ? sleepInput : target === "screen" ? screenInput : minutesInput;
+      var stepVal = parseFloat(input.step) || 1;
+      var val = parseFloat(input.value) || 0;
+      var next = Math.max(parseFloat(input.min)||0, Math.min(parseFloat(input.max)||999, val + dir*stepVal));
+      input.value = (next % 1 === 0) ? next : next.toFixed(1);
+    });
+  });
+
+  // movement pills
+  function setMoved(val){
+    state.moved = val;
+    moveYes.classList.toggle("selected", val === "yes");
+    moveNo.classList.toggle("selected", val === "no");
+    minutesWrap.classList.toggle("show", val === "yes");
+  }
+  moveYes.addEventListener("click", function(){ setMoved("yes"); });
+  moveNo.addEventListener("click", function(){ setMoved("no"); });
+
+  // stress dots
+  var stressDots = document.querySelectorAll(".stress-dot");
+  stressDots.forEach(function(dot){
+    dot.addEventListener("click", function(){
+      state.stress = parseInt(dot.dataset.stress, 10);
+      stressDots.forEach(function(d){ d.classList.toggle("selected", d === dot); });
+    });
+  });
+
+  // mood options
+  var moodOpts = document.querySelectorAll(".mood-opt");
+  moodOpts.forEach(function(opt){
+    opt.addEventListener("click", function(){
+      state.mood = opt.dataset.mood;
+      moodOpts.forEach(function(o){ o.classList.toggle("selected", o === opt); });
+    });
+  });
+
+  // ---------- prefill today if entry exists ----------
+  function prefillToday(){
+    var all = loadAll();
+    var entry = all[todayKey()];
+    if(!entry){
+      editNote.style.display = "none";
+      return;
+    }
+    editNote.style.display = "block";
+    sleepInput.value = entry.sleep;
+    screenInput.value = entry.screen;
+    setMoved(entry.moved ? "yes" : "no");
+    if(entry.moved) minutesInput.value = entry.moveMinutes;
+    if(entry.stress){
+      state.stress = entry.stress;
+      stressDots.forEach(function(d){
+        d.classList.toggle("selected", parseInt(d.dataset.stress,10) === entry.stress);
+      });
+    }
+    if(entry.mood){
+      state.mood = entry.mood;
+      moodOpts.forEach(function(o){
+        o.classList.toggle("selected", o.dataset.mood === entry.mood);
+      });
+    }
+    noteInput.value = entry.note || "";
+  }
+
+  // ---------- save ----------
+  document.getElementById("saveBtn").addEventListener("click", function(){
+    if(state.moved === null){
+      showToast("Add movement (yes/no)");
+      return;
+    }
+    if(!state.stress){
+      showToast("Pick a stress level");
+      return;
+    }
+    if(!state.mood){
+      showToast("Pick a mood");
+      return;
+    }
+    var entry = {
+      sleep: parseFloat(sleepInput.value) || 0,
+      screen: parseFloat(screenInput.value) || 0,
+      moved: state.moved === "yes",
+      moveMinutes: state.moved === "yes" ? (parseFloat(minutesInput.value) || 0) : 0,
+      stress: state.stress,
+      mood: state.mood,
+      note: noteInput.value.trim(),
+      ts: Date.now()
+    };
+    var all = loadAll();
+    all[todayKey()] = entry;
+    saveAll(all);
+    editNote.style.display = "block";
+    showToast("Saved ✓");
+  });
+
+  // ---------- burnout risk (Phase 2, thresholds added Phase 3) ----------
+  // A day counts as "flagged" if stress was high (4-5) or sleep was short
+  // (under your personal short-sleep threshold, default 6h).
+  // 3+ consecutive flagged days (walking back from today) trips the banner.
+  // A missing entry or a non-flagged day breaks the streak.
+  function isFlaggedDay(entry, th){
+    if(!entry) return false;
+    th = th || loadThresholds();
+    return (entry.stress >= 4) || (entry.sleep < th.shortSleep);
+  }
+  function checkBurnoutStreak(all){
+    var th = loadThresholds();
+    var streak = 0;
+    var d = new Date();
+    // If today hasn't been logged yet, don't let that block the check —
+    // start looking from yesterday instead.
+    if(!all[dateKey(d)]){
+      d.setDate(d.getDate() - 1);
+    }
+    for(var i=0; i<30; i++){
+      var key = dateKey(d);
+      var entry = all[key];
+      if(isFlaggedDay(entry, th)){
+        streak++;
+        if(streak >= 3) return true;
+      } else {
+        break;
+      }
+      d.setDate(d.getDate() - 1);
+    }
+    return false;
+  }
+  function updateBurnoutBanner(all){
+    var banner = document.getElementById("burnoutBanner");
+    banner.classList.toggle("show", checkBurnoutStreak(all));
+  }
+
+  // ---------- dashboard ----------
+  var weekStrip = document.getElementById("weekStrip");
+  var detailCard = document.getElementById("detailCard");
+  var detailTitle = document.getElementById("detailTitle");
+  var detailBody = document.getElementById("detailBody");
+  var selectedTileKey = null;
+
+  function renderWeekStrip(){
+    var all = loadAll();
+    updateBurnoutBanner(all);
+    weekStrip.innerHTML = "";
+    var today = new Date();
+    var days = [];
+    for(var i=6; i>=0; i--){
+      var d = new Date(today);
+      d.setDate(today.getDate() - i);
+      days.push(d);
+    }
+    days.forEach(function(d){
+      var key = dateKey(d);
+      var entry = all[key];
+      var tile = document.createElement("div");
+      tile.className = "tile";
+      tile.dataset.key = key;
+      if(entry){
+        var total = balanceScore(entry);
+        tile.classList.add(scoreColorClass(total));
+      }
+      if(key === todayKey()) tile.classList.add("today");
+      if(key === selectedTileKey) tile.classList.add("selected");
+
+      var dow = document.createElement("div");
+      dow.className = "dow";
+      dow.textContent = key === todayKey() ? "Today" : DOW[d.getDay()];
+      var dot = document.createElement("div");
+      dot.className = "dot";
+
+      tile.appendChild(dow);
+      tile.appendChild(dot);
+      tile.addEventListener("click", function(){
+        selectedTileKey = key;
+        renderWeekStrip();
+        showDetail(key, d, entry);
+      });
+      weekStrip.appendChild(tile);
+    });
+
+    if(selectedTileKey){
+      var found = days.find(function(d){ return dateKey(d) === selectedTileKey; });
+      if(found) showDetail(selectedTileKey, found, all[selectedTileKey]);
+    }
+  }
+
+  function showDetail(key, dateObj, entry){
+    detailCard.classList.add("show");
+    detailTitle.textContent = key === todayKey() ? "Today" : prettyDate(dateObj);
+    if(!entry){
+      detailBody.innerHTML = '<p class="empty-msg">No check-in logged this day.</p>';
+      return;
+    }
+    var rows = "";
+    rows += row("Sleep", entry.sleep + " hrs");
+    rows += row("Screen time", entry.screen + " hrs");
+    rows += row("Movement", entry.moved ? (entry.moveMinutes + " min") : "None logged");
+    rows += row("Stress", entry.stress + " / 5");
+    rows += row("Mood", MOOD_EMOJI[entry.mood] + " " + MOOD_LABEL[entry.mood]);
+    var html = '<div class="detail-card">' + rows + '</div>';
+    if(entry.note){
+      html += '<p class="note-txt">"' + escapeHtml(entry.note) + '"</p>';
+    }
+    detailBody.innerHTML = html;
+  }
+  function row(k,v){
+    return '<div class="drow"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
+  }
+  function escapeHtml(s){
+    var div = document.createElement("div");
+    div.textContent = s;
+    return div.innerHTML;
+  }
+
+  // ---------- trends chart (Phase 3) ----------
+  // Inline SVG line chart of daily balance score, no libraries.
+  // Gaps in logging show as breaks in the line, not zeros.
+  var trendsChartWrap = document.getElementById("trendsChartWrap");
+  var trendsEmpty = document.getElementById("trendsEmpty");
+
+  function daysBetweenKeys(a, b){
+    var da = new Date(a + "T00:00:00");
+    var db = new Date(b + "T00:00:00");
+    return Math.round((db - da) / 86400000);
+  }
+
+  function renderTrendsChart(){
+    var all = loadAll();
+    var th = loadThresholds();
+    var keys = Object.keys(all).sort();
+
+    if(keys.length < 2){
+      trendsChartWrap.innerHTML = "";
+      trendsEmpty.style.display = "block";
+      return;
+    }
+    trendsEmpty.style.display = "none";
+
+    var W = 320, H = 150, padL = 10, padR = 10, padT = 10, padB = 20;
+    var innerW = W - padL - padR;
+    var innerH = H - padT - padB;
+    var n = keys.length;
+    var stepX = n > 1 ? innerW / (n - 1) : 0;
+    var maxScore = 6;
+
+    function xFor(i){ return padL + i * stepX; }
+    function yFor(score){ return padT + (1 - score / maxScore) * innerH; }
+
+    // background bands matching heatmap colors, so a dip visibly crosses into a new zone
+    var ySteadyTop = yFor(6), ySteadyBot = yFor(4);
+    var yMixedTop = yFor(4), yMixedBot = yFor(2);
+    var yToughTop = yFor(2), yToughBot = yFor(0);
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+    svg += '<rect x="' + padL + '" y="' + ySteadyTop + '" width="' + innerW + '" height="' + (ySteadyBot - ySteadyTop) + '" fill="var(--steady-dim)" opacity="0.6"/>';
+    svg += '<rect x="' + padL + '" y="' + yMixedTop + '" width="' + innerW + '" height="' + (yMixedBot - yMixedTop) + '" fill="var(--mixed-dim)" opacity="0.6"/>';
+    svg += '<rect x="' + padL + '" y="' + yToughTop + '" width="' + innerW + '" height="' + (yToughBot - yToughTop) + '" fill="var(--tough-dim)" opacity="0.6"/>';
+
+    // build points, split into segments wherever there's a calendar gap between logged days
+    var points = keys.map(function(k, i){
+      var score = balanceScore(all[k], th);
+      return { x: xFor(i), y: yFor(score), key: k, score: score };
+    });
+
+    var segments = [[points[0]]];
+    for(var i = 1; i < points.length; i++){
+      var gapDays = daysBetweenKeys(keys[i-1], keys[i]);
+      if(gapDays > 1){
+        segments.push([points[i]]);
+      } else {
+        segments[segments.length - 1].push(points[i]);
+      }
+    }
+
+    segments.forEach(function(seg){
+      if(seg.length < 2) return;
+      var d = seg.map(function(p, idx){ return (idx === 0 ? "M" : "L") + p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ");
+      svg += '<path d="' + d + '" fill="none" stroke="var(--focus)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+
+    points.forEach(function(p){
+      var cls = scoreColorClass(p.score);
+      var colorVar = cls === "steady" ? "var(--steady)" : cls === "mixed" ? "var(--mixed)" : "var(--tough)";
+      svg += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.5" fill="' + colorVar + '" stroke="var(--bg)" stroke-width="1"/>';
+    });
+
+    // sparse x-axis labels: first, middle, last (avoids crowding on mobile)
+    var labelIdxs = n <= 4 ? points.map(function(_, i){ return i; }) : [0, Math.floor((n-1)/2), n-1];
+    labelIdxs.forEach(function(i){
+      var k = keys[i];
+      var d = new Date(k + "T00:00:00");
+      var label = MONTHS[d.getMonth()].slice(0,3) + " " + d.getDate();
+      var anchor = i === 0 ? "start" : (i === n-1 ? "end" : "middle");
+      svg += '<text class="trend-axis-label" x="' + points[i].x.toFixed(1) + '" y="' + (H - 4) + '" text-anchor="' + anchor + '">' + label + '</text>';
+    });
+
+    svg += '</svg>';
+    trendsChartWrap.innerHTML = svg;
+  }
+
+  // ---------- data management: export / import / reset (Phase 3) ----------
+  function refreshAllScreens(){
+    if(screens.dashboard.classList.contains("active")) renderWeekStrip();
+    if(screens.trends.classList.contains("active")) renderTrendsChart();
+    prefillToday();
+  }
+
+  document.getElementById("exportBtn").addEventListener("click", function(){
+    var payload = {
+      entries: loadAll(),
+      thresholds: loadThresholds(),
+      exportedAt: new Date().toISOString()
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "ca-balance-tracker-" + todayKey() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("Exported ✓");
+  });
+
+  document.getElementById("importFile").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    e.target.value = ""; // allow re-selecting the same file later
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(reader.result);
+        var entries = (data && typeof data.entries === "object" && data.entries !== null) ? data.entries : null;
+        if(!entries){
+          showToast("That file doesn't look right");
+          return;
+        }
+        saveAll(entries);
+        if(data.thresholds && typeof data.thresholds === "object"){
+          saveThresholds(data.thresholds);
+          loadThresholdsIntoInputs();
+        }
+        showToast("Imported ✓");
+        refreshAllScreens();
+      }catch(err){
+        showToast("Couldn't read that file");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  var resetConfirmWrap = document.getElementById("resetConfirmWrap");
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    resetConfirmWrap.classList.add("show");
+  });
+  document.getElementById("resetConfirmBtn").addEventListener("click", function(){
+    saveAll({});
+    resetConfirmWrap.classList.remove("show");
+    showToast("All data reset");
+    refreshAllScreens();
+  });
+
+  // ---------- personal thresholds UI (Phase 3) ----------
+  function loadThresholdsIntoInputs(){
+    var t = loadThresholds();
+    document.getElementById("threshIdealMin").value = t.idealSleepMin;
+    document.getElementById("threshIdealMax").value = t.idealSleepMax;
+    document.getElementById("threshShort").value = t.shortSleep;
+  }
+  document.getElementById("saveThresholdsBtn").addEventListener("click", function(){
+    var min = parseFloat(document.getElementById("threshIdealMin").value);
+    var max = parseFloat(document.getElementById("threshIdealMax").value);
+    var short = parseFloat(document.getElementById("threshShort").value);
+    if(isNaN(min) || isNaN(max) || isNaN(short) || min >= max){
+      showToast("Check those numbers");
+      return;
+    }
+    saveThresholds({ idealSleepMin: min, idealSleepMax: max, shortSleep: short });
+    showToast("Thresholds saved");
+    refreshAllScreens();
+  });
+
+  // ---------- hidden test tool (Settings) ----------
+  // Tap the "About this tracker" title 5 times to reveal the simulate-entry tool.
+  var settingsTitle = document.getElementById("settingsTitle");
+  var hiddenTool = document.getElementById("hiddenTool");
+  var tapCount = 0;
+  var tapTimer = null;
+  settingsTitle.addEventListener("click", function(){
+    tapCount++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function(){ tapCount = 0; }, 1200);
+    if(tapCount >= 5){
+      hiddenTool.classList.add("show");
+      tapCount = 0;
+    }
+  });
+
+  var simDaysAgo = document.getElementById("simDaysAgo");
+  var simSleep = document.getElementById("simSleep");
+  var simStress = document.getElementById("simStress");
+  var simMood = document.getElementById("simMood");
+  var simLog = document.getElementById("simLog");
+
+  function logSim(msg){
+    var line = document.createElement("div");
+    line.textContent = msg;
+    simLog.prepend(line);
+  }
+
+  document.getElementById("simSaveBtn").addEventListener("click", function(){
+    var daysAgo = parseInt(simDaysAgo.value, 10) || 0;
+    var sleep = parseFloat(simSleep.value);
+    var stress = parseInt(simStress.value, 10);
+    var mood = (simMood.value || "okay").trim().toLowerCase();
+    if(!["good","okay","low","struggling"].includes(mood)) mood = "okay";
+    if(isNaN(sleep) || isNaN(stress)){
+      showToast("Enter sleep and stress");
+      return;
+    }
+    var d = new Date();
+    d.setDate(d.getDate() - daysAgo);
+    var key = dateKey(d);
+
+    var all = loadAll();
+    all[key] = {
+      sleep: sleep,
+      screen: 2,
+      moved: false,
+      moveMinutes: 0,
+      stress: stress,
+      mood: mood,
+      note: "(simulated test entry)",
+      ts: Date.now()
+    };
+    saveAll(all);
+    logSim(key + " -> sleep " + sleep + "h, stress " + stress + ", mood " + mood);
+    showToast("Simulated " + key);
+    if(screens.dashboard.classList.contains("active")) renderWeekStrip();
+    if(screens.trends.classList.contains("active")) renderTrendsChart();
+  });
+
+  document.getElementById("simClearBtn").addEventListener("click", function(){
+    saveAll({});
+    simLog.innerHTML = "";
+    logSim("All entries cleared.");
+    showToast("Test data cleared");
+    if(screens.dashboard.classList.contains("active")) renderWeekStrip();
+    if(screens.trends.classList.contains("active")) renderTrendsChart();
+    prefillToday();
+  });
+
+  // ---------- init ----------
+  headerDate.textContent = prettyDate(new Date());
+  prefillToday();
+  loadThresholdsIntoInputs();
+
+})();
+</script>
+</body>
+</html>
